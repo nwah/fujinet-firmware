@@ -169,10 +169,8 @@ void FileHandlerTNFS::invalidate_cache()
 int FileHandlerTNFS::flush()
 {
     Debug_println("FileHandlerTNFS::flush");
-    // int ret = fflush(_fh);    // This doesn't seem to be connected to anything in ESP-IDF VF, so it may not do anything
-    // ret = fsync(fileno(_fh)); // Since we might get reset at any moment, go ahead and sync the file (not clear if fflush does this)
-    // return ret;
-    return -1;
+    // Nothing to flush: write() waits for the server to accept each block.
+    return 0;
 }
 
 // reopen the file and seek to last known position
