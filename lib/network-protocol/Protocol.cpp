@@ -189,7 +189,7 @@ void netproto_translate_to_computer(std::string &buf, netProtoTranslation_t mode
 
     if (mode == NETPROTO_TRANS::PETSCII)
     {
-        buf = mstr::toUTF8(buf);
+        buf = mstr::toPETSCII2(buf);
         return;
     }
 
