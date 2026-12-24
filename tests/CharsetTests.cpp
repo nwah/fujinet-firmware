@@ -187,6 +187,13 @@ TEST_CASE("Transcoder")
         CHECK(transcoder.transcode("\xC3\x9F") == "ss");
     }
 
+    SUBCASE("TRANSLIT keeps the letters the font has and folds the rest")
+    {
+        CHECK(Transcoder(CHARSET::UTF8, CHARSET::ATASCII_INTL).transcode("Łódź") ==
+              "L\x0E" "dz");
+        CHECK(Transcoder(CHARSET::UTF8, CHARSET::ATASCII).transcode("Łódź") == "Lodz");
+    }
+
     SUBCASE("TRANSLIT falls back to '?' when nothing transliterates")
     {
         Transcoder transcoder(CHARSET::UTF8, CHARSET::ASCII);

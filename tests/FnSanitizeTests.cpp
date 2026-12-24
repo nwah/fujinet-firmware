@@ -272,6 +272,26 @@ TEST_CASE("fn_sanitize text transformation functions")
         CHECK(fn_utf8_to_ascii("\xC3\xA0\xC3\xA1\xC3\xA2\xC3\xA3\xC3\xA4\xC3\xA5") == "aaaaaa");
     }
 
+    SUBCASE("fn_utf8_to_ascii: Central and Eastern European letters fold to base letters")
+    {
+        CHECK(fn_utf8_to_ascii("Zażółć gęślą jaźń, Łódź") == "Zazolc gesla jazn, Lodz");
+        CHECK(fn_utf8_to_ascii("Příliš žluťoučký kůň") == "Prilis zlutoucky kun");
+        CHECK(fn_utf8_to_ascii("Árvíztűrő") == "Arvizturo");
+        CHECK(fn_utf8_to_ascii("İstanbul, ışığı, Ğ") == "Istanbul, isigi, G");
+        CHECK(fn_utf8_to_ascii("Știință, Şţ") == "Stiinta, St");
+        CHECK(fn_utf8_to_ascii("Đorđe, Rīga") == "Dorde, Riga");
+    }
+
+    SUBCASE("fn_utf8_to_ascii: Every Latin Extended-A letter has an ASCII spelling")
+    {
+        for (int codepoint = 0x0100; codepoint <= 0x017F; codepoint++)
+        {
+            std::string letter = {static_cast<char>(0xC0 | (codepoint >> 6)),
+                                  static_cast<char>(0x80 | (codepoint & 0x3F))};
+            CHECK_MESSAGE(!fn_utf8_to_ascii(letter).empty(), letter);
+        }
+    }
+
     SUBCASE("fn_utf8_to_ascii: Characters with no ASCII equivalent are dropped")
     {
         // CJK character (U+4E2D, Chinese "zhong") disappears

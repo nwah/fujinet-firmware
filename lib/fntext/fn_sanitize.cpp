@@ -363,14 +363,139 @@ static const Transliteration kTransliterations[] = {
     {0x00FE, "th"},    // thorn
     {0x00FF, "y"},     // yuml
 
-    // Extended Latin
+    // Latin Extended-A, and the Romanian comma-below letters
+    {0x0100, "A"},     // Amacr
+    {0x0101, "a"},     // amacr
+    {0x0102, "A"},     // Abreve
+    {0x0103, "a"},     // abreve
+    {0x0104, "A"},     // Aogon
+    {0x0105, "a"},     // aogon
+    {0x0106, "C"},     // Cacute
+    {0x0107, "c"},     // cacute
+    {0x0108, "C"},     // Ccirc
+    {0x0109, "c"},     // ccirc
+    {0x010A, "C"},     // Cdot
+    {0x010B, "c"},     // cdot
+    {0x010C, "C"},     // Ccaron
+    {0x010D, "c"},     // ccaron
+    {0x010E, "D"},     // Dcaron
+    {0x010F, "d"},     // dcaron
+    {0x0110, "D"},     // Dstrok
+    {0x0111, "d"},     // dstrok
+    {0x0112, "E"},     // Emacr
+    {0x0113, "e"},     // emacr
+    {0x0114, "E"},     // Ebreve
+    {0x0115, "e"},     // ebreve
+    {0x0116, "E"},     // Edot
+    {0x0117, "e"},     // edot
+    {0x0118, "E"},     // Eogon
+    {0x0119, "e"},     // eogon
+    {0x011A, "E"},     // Ecaron
+    {0x011B, "e"},     // ecaron
+    {0x011C, "G"},     // Gcirc
+    {0x011D, "g"},     // gcirc
+    {0x011E, "G"},     // Gbreve
+    {0x011F, "g"},     // gbreve
+    {0x0120, "G"},     // Gdot
+    {0x0121, "g"},     // gdot
+    {0x0122, "G"},     // Gcedil
+    {0x0123, "g"},     // gcedil
+    {0x0124, "H"},     // Hcirc
+    {0x0125, "h"},     // hcirc
+    {0x0126, "H"},     // Hstrok
+    {0x0127, "h"},     // hstrok
+    {0x0128, "I"},     // Itilde
+    {0x0129, "i"},     // itilde
+    {0x012A, "I"},     // Imacr
+    {0x012B, "i"},     // imacr
+    {0x012C, "I"},     // Ibreve
+    {0x012D, "i"},     // ibreve
+    {0x012E, "I"},     // Iogon
+    {0x012F, "i"},     // iogon
+    {0x0130, "I"},     // Idot
+    {0x0131, "i"},     // dotless i
+    {0x0132, "IJ"},    // IJlig
+    {0x0133, "ij"},    // ijlig
+    {0x0134, "J"},     // Jcirc
+    {0x0135, "j"},     // jcirc
+    {0x0136, "K"},     // Kcedil
+    {0x0137, "k"},     // kcedil
+    {0x0138, "k"},     // kra
+    {0x0139, "L"},     // Lacute
+    {0x013A, "l"},     // lacute
+    {0x013B, "L"},     // Lcedil
+    {0x013C, "l"},     // lcedil
+    {0x013D, "L"},     // Lcaron
+    {0x013E, "l"},     // lcaron
+    {0x013F, "L"},     // Lmiddot
+    {0x0140, "l"},     // lmiddot
+    {0x0141, "L"},     // Lstrok
+    {0x0142, "l"},     // lstrok
+    {0x0143, "N"},     // Nacute
+    {0x0144, "n"},     // nacute
+    {0x0145, "N"},     // Ncedil
+    {0x0146, "n"},     // ncedil
+    {0x0147, "N"},     // Ncaron
+    {0x0148, "n"},     // ncaron
+    {0x0149, "'n"},    // napos
+    {0x014A, "N"},     // ENG
+    {0x014B, "n"},     // eng
+    {0x014C, "O"},     // Omacr
+    {0x014D, "o"},     // omacr
+    {0x014E, "O"},     // Obreve
+    {0x014F, "o"},     // obreve
+    {0x0150, "O"},     // Odblac
+    {0x0151, "o"},     // odblac
     {0x0152, "OE"},    // OElig
     {0x0153, "oe"},    // oelig
+    {0x0154, "R"},     // Racute
+    {0x0155, "r"},     // racute
+    {0x0156, "R"},     // Rcedil
+    {0x0157, "r"},     // rcedil
+    {0x0158, "R"},     // Rcaron
+    {0x0159, "r"},     // rcaron
+    {0x015A, "S"},     // Sacute
+    {0x015B, "s"},     // sacute
+    {0x015C, "S"},     // Scirc
+    {0x015D, "s"},     // scirc
+    {0x015E, "S"},     // Scedil
+    {0x015F, "s"},     // scedil
     {0x0160, "S"},     // Scaron
     {0x0161, "s"},     // scaron
-    {0x0178, "Y"},     // Ydieresis
+    {0x0162, "T"},     // Tcedil
+    {0x0163, "t"},     // tcedil
+    {0x0164, "T"},     // Tcaron
+    {0x0165, "t"},     // tcaron
+    {0x0166, "T"},     // Tstrok
+    {0x0167, "t"},     // tstrok
+    {0x0168, "U"},     // Utilde
+    {0x0169, "u"},     // utilde
+    {0x016A, "U"},     // Umacr
+    {0x016B, "u"},     // umacr
+    {0x016C, "U"},     // Ubreve
+    {0x016D, "u"},     // ubreve
+    {0x016E, "U"},     // Uring
+    {0x016F, "u"},     // uring
+    {0x0170, "U"},     // Udblac
+    {0x0171, "u"},     // udblac
+    {0x0172, "U"},     // Uogon
+    {0x0173, "u"},     // uogon
+    {0x0174, "W"},     // Wcirc
+    {0x0175, "w"},     // wcirc
+    {0x0176, "Y"},     // Ycirc
+    {0x0177, "y"},     // ycirc
+    {0x0178, "Y"},     // Yuml
+    {0x0179, "Z"},     // Zacute
+    {0x017A, "z"},     // zacute
+    {0x017B, "Z"},     // Zdot
+    {0x017C, "z"},     // zdot
     {0x017D, "Z"},     // Zcaron
     {0x017E, "z"},     // zcaron
+    {0x017F, "s"},     // long s
+    {0x0218, "S"},     // Scomma
+    {0x0219, "s"},     // scomma
+    {0x021A, "T"},     // Tcomma
+    {0x021B, "t"},     // tcomma
 
     // Greek letters (minimal set, common in math/science)
     {0x03B1, "a"},     // alpha
