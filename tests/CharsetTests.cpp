@@ -306,12 +306,46 @@ TEST_CASE("ATASCII matches the HTML printer table")
     for (int code = 0; code < 128; code++)
     {
         char32_t expected = HTML_PRINTER_ATASCII[code] ? HTML_PRINTER_ATASCII[code] : code;
+        // The printer draws glyphs where the charset has the ASCII characters.
+        if (code == 0x60 || (code >= 0x7B && code <= 0x7E))
+            expected = code;
         CHECK_MESSAGE(decode_one(atascii, std::string(1, static_cast<char>(code))) == expected,
                       "byte ", code);
         // Inverse video decodes the same, except 0x9B, which is end-of-line.
         char32_t inverse = decode_one(atascii, std::string(1, static_cast<char>(code | 0x80)));
         CHECK_MESSAGE(inverse == (code == 0x1B ? 0x0A : expected), "byte ", code | 0x80);
     }
+}
+
+TEST_CASE("printable ASCII is itself in ATASCII")
+{
+    const Charset &atascii = charset_for(CHARSET::ATASCII);
+    const Charset &international = charset_for(CHARSET::ATASCII_INTL);
+    for (int code = 0x20; code <= 0x7E; code++)
+    {
+        const std::string byte(1, static_cast<char>(code));
+        for (const Charset *charset : {&atascii, &international})
+        {
+            std::string encoded;
+            CHECK_MESSAGE(charset->encode(code, encoded).is_success(), "byte ", code);
+            CHECK_MESSAGE(encoded == byte, "byte ", code);
+        }
+        CHECK_MESSAGE(decode_one(atascii, byte) == static_cast<char32_t>(code), "byte ", code);
+
+        // The international font has letters at these two.
+        char32_t expected = code;
+        if (code == 0x60)
+            expected = 0x00A1;
+        else if (code == 0x7B)
+            expected = 0x00C4;
+        CHECK_MESSAGE(decode_one(international, byte) == expected, "byte ", code);
+    }
+
+    // Glyphs the Atari draws on ASCII positions still encode to them.
+    Transcoder transcoder(CHARSET::UTF8, CHARSET::ATASCII, FALLBACK::FAIL);
+    CHECK(transcoder.transcode("\xE2\x99\xA0") == bytes({0x7B}));
+    CHECK(transcoder.transcode("\xE2\x99\xA6") == bytes({0x60}));
+    CHECK(transcoder.transcode("\xE2\x94\x83") == bytes({0x7C}));
 }
 
 static bool is_normal_command_byte(uint8_t byte)
@@ -336,10 +370,11 @@ TEST_CASE("ATASCII escapes screen-editor command glyphs")
             char32_t codepoint = decode_one(charset, std::string(1, static_cast<char>(code)));
             if (charset.encode(codepoint, encoded).is_error())
                 continue;
-            if (encoded.size() == 1)
+            // ASCII '}' and '~' are sent as themselves, though the editor acts on them.
+            if (encoded.size() == 1 && codepoint != '}' && codepoint != '~')
                 CHECK_MESSAGE(!is_command_byte(static_cast<uint8_t>(encoded[0])),
                               "charset ", static_cast<int>(which), " byte ", code);
-            else
+            else if (encoded.size() != 1)
             {
                 REQUIRE(encoded.size() == 2);
                 CHECK_MESSAGE((encoded[0] == 0x1B &&

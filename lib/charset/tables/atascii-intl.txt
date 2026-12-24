@@ -3,6 +3,7 @@
 # Decode: 0xNN<TAB>U+XXXX. Encode: U+XXXX<TAB>0xNN, preferring the non-inverse byte.
 # Glyphs on screen-editor command bytes encode as ESC (0x1B) plus the byte, which the
 # screen editor shows rather than acts on; ESC followed by such a byte decodes as the glyph.
+# ` and { still encode as 0x60 and 0x7B, which this font draws as ¡ and Ä.
 
 0x00	U+00E1	# á
 0x01	U+00F9	# ù
@@ -128,9 +129,9 @@
 0x79	U+0079	# y
 0x7A	U+007A	# z
 0x7B	U+00C4	# Ä
-0x7C	U+2503	# ┃
-0x7D	U+2196	# ↖
-0x7E	U+25BA	# ►
+0x7C	U+007C	# |
+0x7D	U+007D	# }
+0x7E	U+007E	# ~
 0x7F	U+25C4	# ◄
 0x80	U+00E1	# á
 0x81	U+00F9	# ù
@@ -256,9 +257,9 @@
 0xF9	U+0079	# y
 0xFA	U+007A	# z
 0xFB	U+00C4	# Ä
-0xFC	U+2503	# ┃
-0xFD	U+2196	# ↖
-0xFE	U+25BA	# ►
+0xFC	U+007C	# |
+0xFD	U+007D	# }
+0xFE	U+007E	# ~
 0xFF	U+25C4	# ◄
 
 0x1B 0x1B	U+2107	# ℇ
@@ -342,6 +343,7 @@ U+005C	0x5C	# \
 U+005D	0x5D	# ]
 U+005E	0x5E	# ^
 U+005F	0x5F	# _
+U+0060	0x60	# `
 U+0061	0x61	# a
 U+0062	0x62	# b
 U+0063	0x63	# c
@@ -368,6 +370,10 @@ U+0077	0x77	# w
 U+0078	0x78	# x
 U+0079	0x79	# y
 U+007A	0x7A	# z
+U+007B	0x7B	# {
+U+007C	0x7C	# |
+U+007D	0x7D	# }
+U+007E	0x7E	# ~
 U+00A1	0x60	# ¡
 U+00A3	0x08	# £
 U+00C4	0x7B	# Ä
