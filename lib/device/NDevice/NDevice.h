@@ -6,6 +6,7 @@
 #include "NResponseBuffer.h"
 #include "FS.h"
 
+#include <optional>
 #include <unordered_map>
 
 #define SPECIAL_BUFFER_SIZE 256
@@ -120,6 +121,9 @@ protected:
      */
     netProtoTranslation_t trans_override = NETPROTO_TRANS::NONE;
 
+    /** The charset query values are returned in (NET_SET_CHARSET), until OPEN or CLOSE. */
+    std::optional<CHARSET> _queryCharset;
+
     // ---- hooks: override only where the hardware genuinely differs -------
     /** The line ending network_eol_override resolves to when unset. */
     std::string network_eol() const;
@@ -167,6 +171,7 @@ protected:
     void fujidev_do_parse(const FUJI_COMMAND_PACKET &packet);
     void fujidev_set_parameter(const FUJI_COMMAND_PACKET &packet);
     void fujidev_set_eol(const FUJI_COMMAND_PACKET &packet);
+    void fujidev_set_charset(const FUJI_COMMAND_PACKET &packet);
     virtual void fujidev_seek(const FUJI_COMMAND_PACKET &packet);
     virtual void fujidev_tell(const FUJI_COMMAND_PACKET &packet);
 

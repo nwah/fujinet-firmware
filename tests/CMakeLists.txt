@@ -1091,6 +1091,8 @@ if(FUJINET_TARGET STREQUAL "ATARI")
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/NDevice.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/NResponseBuffer.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/ParserWorker.cpp
+    ${CMAKE_SOURCE_DIR}/lib/charset/charset.cpp
+    ${CMAKE_SOURCE_DIR}/lib/charset/charset_tables.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/sio/sioNetwork.cpp
     ${CMAKE_SOURCE_DIR}/lib/utils/peoples_url_parser.cpp
     ${CMAKE_SOURCE_DIR}/lib/utils/string_utils.cpp
@@ -1268,8 +1270,8 @@ if(FUJINET_TARGET STREQUAL "ATARI")
   # ----------------------------------------------------------------------------
   # The query output mode, end to end through a real parser: NET_SET_PARAMETER
   # flags, NET_QUERY, and the bytes that come back. XMLParser stands in for all
-  # three modes - the flag plumbing and the ASCII fold are shared - and it is the
-  # one whose library (tinyxml2) links without Gumbo or cJSON behind it.
+  # three modes - the flag plumbing and the ASCII fold are shared - and JSONParser
+  # checks the charset path through cJSON. HTMLParser would need Gumbo.
   #
   # ATARI-only for the same reason as sio_dstats_tests: the bus headers need a
   # concrete systemBus.
@@ -1284,12 +1286,30 @@ if(FUJINET_TARGET STREQUAL "ATARI")
     NQueryChainTests.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/NParser.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/XMLParser.cpp
+    ${CMAKE_SOURCE_DIR}/lib/device/NDevice/JSONParser.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/NResponseBuffer.cpp
+    ${CMAKE_SOURCE_DIR}/lib/fnjson/fnjson.cpp
+    ${CMAKE_SOURCE_DIR}/components_pc/cJSON/cJSON.c
+    ${CMAKE_SOURCE_DIR}/components_pc/cJSON/cJSON_Utils.c
+    ${CMAKE_SOURCE_DIR}/lib/charset/charset.cpp
+    ${CMAKE_SOURCE_DIR}/lib/charset/charset_tables.cpp
+    ${CMAKE_SOURCE_DIR}/lib/charset/transcoder.cpp
     ${CMAKE_SOURCE_DIR}/lib/fntext/fn_sanitize.cpp
     ${CMAKE_SOURCE_DIR}/lib/fnxml/fnxml.cpp
     ${CMAKE_SOURCE_DIR}/lib/fnxml/fnxml_query.cpp
     ${CMAKE_SOURCE_DIR}/lib/tinyxml2/tinyxml2.cpp
+    ${CMAKE_SOURCE_DIR}/lib/utils/string_utils.cpp
+    ${CMAKE_SOURCE_DIR}/lib/utils/utils.cpp
+    ${CMAKE_SOURCE_DIR}/lib/utils/U8Char.cpp
+    ${CMAKE_SOURCE_DIR}/lib/utils/punycode.cpp
+    ${CMAKE_SOURCE_DIR}/lib/compat/compat_gettimeofday.c
     )
+  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    target_sources(nquery_output_mode_tests PRIVATE
+      ${CMAKE_SOURCE_DIR}/lib/compat/strlcat.c
+      ${CMAKE_SOURCE_DIR}/lib/compat/strlcpy.c
+    )
+  endif()
   target_include_directories(nquery_output_mode_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/include/
     ${CMAKE_SOURCE_DIR}/lib/
@@ -1329,7 +1349,10 @@ if(FUJINET_TARGET STREQUAL "ATARI")
     ${MBEDTLS_INCLUDE_DIR}
     ${CMAKE_SOURCE_DIR}/lib/tinyxml2/
     )
-  target_link_libraries(nquery_output_mode_tests PRIVATE)
+  target_link_libraries(nquery_output_mode_tests PRIVATE ${CRYPTO_LIBS})
+  if(WIN32)
+    target_link_libraries(nquery_output_mode_tests PRIVATE ws2_32 bcrypt)
+  endif()
   add_test(NAME nquery_output_mode_tests COMMAND nquery_output_mode_tests)
 endif()
 
@@ -1342,6 +1365,8 @@ if(FUJINET_TARGET STREQUAL "ADAM")
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/NDevice.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/NResponseBuffer.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/NDevice/ParserWorker.cpp
+    ${CMAKE_SOURCE_DIR}/lib/charset/charset.cpp
+    ${CMAKE_SOURCE_DIR}/lib/charset/charset_tables.cpp
     ${CMAKE_SOURCE_DIR}/lib/device/adamnet/adamNetwork.cpp
     ${CMAKE_SOURCE_DIR}/lib/bus/adamnet/FujiAdamPacket.cpp
   )

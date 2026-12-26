@@ -11,7 +11,6 @@ protected:
 
 public:
     XMLParser(NetworkProtocol *protocol, NResponseBuffer &response) : NParser(protocol, response) {
-        _xml.setLineEnding(SYSTEM_BUS.nativeEOL());
         _xml.setProtocol(_protocol);
     }
 

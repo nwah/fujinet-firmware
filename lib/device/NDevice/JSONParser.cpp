@@ -12,14 +12,7 @@ off_t JSONParser::seek(off_t offset, int whence)
 
 error_is_true JSONParser::setQuery(const std::string &query)
 {
-    std::string buffer;
-
-    _json.setReadQuery(query, _json.queryParam());
-    buffer.resize(_json.available());
-    _json.readValue(reinterpret_cast<uint8_t *>(buffer.data()), buffer.size());
-    buffer.resize(strlen(buffer.c_str()));
-    buffer = SYSTEM_BUS.unicodeTextToNative(buffer);
-    _response.set(std::move(buffer));
+    respondToQuery(_json, query);
     RETURN_SUCCESS_AS_FALSE();
 }
 
@@ -39,6 +32,6 @@ error_is_true JSONParser::setQueryParam(uint8_t param)
 
 error_is_true JSONParser::setLineEnding(const std::string &eol)
 {
-    _json.setLineEnding(eol);
+    _lineEnding = eol;
     RETURN_SUCCESS_AS_FALSE();
 }

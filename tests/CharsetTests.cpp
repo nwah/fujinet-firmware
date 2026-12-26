@@ -410,3 +410,23 @@ TEST_CASE("ATASCII escapes screen-editor command glyphs")
         CHECK(pos == 1);
     }
 }
+
+TEST_CASE("a charset is found by its name, in any case")
+{
+    CHECK(charset_from_name("ascii") == CHARSET::ASCII);
+    CHECK(charset_from_name("utf-8") == CHARSET::UTF8);
+    CHECK(charset_from_name("atascii") == CHARSET::ATASCII);
+    CHECK(charset_from_name("atascii-intl") == CHARSET::ATASCII_INTL);
+    CHECK(charset_from_name("petscii") == CHARSET::PETSCII);
+    CHECK(charset_from_name("ATASCII-Intl") == CHARSET::ATASCII_INTL);
+    CHECK(charset_from_name("UTF-8") == CHARSET::UTF8);
+}
+
+TEST_CASE("an unknown or empty charset name finds nothing")
+{
+    CHECK_FALSE(charset_from_name("").has_value());
+    CHECK_FALSE(charset_from_name("latin-1").has_value());
+    CHECK_FALSE(charset_from_name("atasci").has_value());
+    CHECK_FALSE(charset_from_name("atascii ").has_value());
+    CHECK_FALSE(charset_from_name(std::string("ascii\0", 6)).has_value());
+}

@@ -12,14 +12,7 @@ off_t XMLParser::seek(off_t offset, int whence)
 
 error_is_true XMLParser::setQuery(const std::string &query)
 {
-    std::string buffer;
-
-    _xml.setReadQuery(query, _xml.queryParam());
-    buffer.resize(_xml.available());
-    _xml.readValue(reinterpret_cast<uint8_t *>(buffer.data()), buffer.size());
-    buffer.resize(strlen(buffer.c_str()));
-    buffer = SYSTEM_BUS.unicodeTextToNative(buffer);
-    _response.set(std::move(buffer));
+    respondToQuery(_xml, query);
     RETURN_SUCCESS_AS_FALSE();
 }
 
@@ -39,6 +32,6 @@ error_is_true XMLParser::setQueryParam(uint8_t param)
 
 error_is_true XMLParser::setLineEnding(const std::string &eol)
 {
-    _xml.setLineEnding(eol);
+    _lineEnding = eol;
     RETURN_SUCCESS_AS_FALSE();
 }

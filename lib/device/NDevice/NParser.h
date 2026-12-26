@@ -3,7 +3,9 @@
 
 #include "Protocol.h"
 #include "NResponseBuffer.h"
+#include "bus.h"
 
+#include <cstring>
 #include <memory>
 #include <optional>
 
@@ -21,6 +23,34 @@ protected:
     // The parser whose query value this one parses; destroyed with this one.
     std::unique_ptr<NParser> _outer;
 
+    // Ends each query value; document parsers only.
+    std::string _lineEnding = SYSTEM_BUS.nativeEOL();
+
+    // What query values are converted to; unset, they are returned as the bus's text.
+    std::optional<CHARSET> _charset;
+
+    // The line ending and flags a document wrapper builds a query value with.
+    std::string documentLineEnding() const;
+    uint8_t documentQueryFlags(uint8_t queryParam) const;
+    // Converts a query value to what the host reads.
+    std::string encodeQueryText(const std::string &text) const;
+
+    // Puts the value of a query on an FNJSON, FNXML or FNHTML document in the response.
+    template <typename Document>
+    void respondToQuery(Document &document, const std::string &query)
+    {
+        uint8_t queryParam = document.queryParam();
+
+        document.setLineEnding(documentLineEnding());
+        document.setReadQuery(query, documentQueryFlags(queryParam));
+        std::string buffer(document.available(), '\0');
+        document.readValue(reinterpret_cast<uint8_t *>(buffer.data()), buffer.size());
+        // setReadQuery() keeps the flags it is given.
+        document.setQueryParam(queryParam);
+        buffer.resize(strlen(buffer.c_str()));
+        _response.set(encodeQueryText(buffer));
+    }
+
 public:
     NParser(NetworkProtocol *protocol, NResponseBuffer &response) : _protocol(protocol), _response(response) {}
     virtual ~NParser() = default;
@@ -36,6 +66,7 @@ public:
     virtual error_is_true setLineEnding(const std::string &eol);
     // Cancels and joins any background work; the protocol is free afterwards.
     virtual void stop() {}
+    void setCharset(std::optional<CHARSET> charset) { _charset = charset; }
 
     virtual NetworkStatus status();
     // Set around a status() made by the interrupt poll, which must not start any work.

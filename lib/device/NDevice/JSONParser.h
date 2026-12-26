@@ -11,7 +11,6 @@ protected:
 
 public:
     JSONParser(NetworkProtocol *protocol, NResponseBuffer &response) : NParser(protocol, response) {
-        _json.setLineEnding(SYSTEM_BUS.nativeEOL());
         _json.setProtocol(_protocol);
     }
 

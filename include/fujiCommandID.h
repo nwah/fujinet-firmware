@@ -132,6 +132,7 @@ typedef enum class CMD : uint8_t {
     NET_OPEN                        = 0x4F, // O
     NET_SET_HTTP_MODE               = 0x4D, // M
     NET_SET_EOL                     = 0x4C, // L
+    NET_SET_CHARSET                 = 0x4B, // K
     NET_GET_ERROR                   = 0x45, // E
     NET_SET_DESTINATION             = 0x44, // D
     NET_CLOSE                       = 0x43, // C

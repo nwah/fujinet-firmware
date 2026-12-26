@@ -11,7 +11,6 @@ protected:
 
 public:
     HTMLParser(NetworkProtocol *protocol, NResponseBuffer &response) : NParser(protocol, response) {
-        _html.setLineEnding(SYSTEM_BUS.nativeEOL());
         _html.setProtocol(_protocol);
     }
 

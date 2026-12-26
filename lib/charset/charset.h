@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 enum class CHARSET : uint8_t
@@ -81,3 +82,6 @@ private:
 };
 
 const Charset &charset_for(CHARSET charset);
+
+// The charset of that name, matched without regard to case.
+std::optional<CHARSET> charset_from_name(const std::string &name);

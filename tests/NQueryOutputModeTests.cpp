@@ -5,9 +5,18 @@
 
 #include "NParser.h"
 #include "XMLParser.h"
+#include "JSONParser.h"
+#include "fnConfig.h"
 #include "fntext/fn_query_flags.h"
 
 systemBus SYSTEM_BUS;
+
+// fnjson.cpp only reads the JSON logging flag, which is off by default.
+fnConfig Config;
+fnConfig::fnConfig() {}
+
+// utils.cpp's speech helper is never called here; the stub keeps SAM out of the link.
+int sam(int argc, char **argv) { return 0; }
 
 namespace {
 
@@ -159,9 +168,187 @@ TEST_CASE("the remap flag converts every occurrence of a character, not just the
     CHECK(remapped.find("Mueller ueber") != std::string::npos);
 }
 
+namespace {
+
+// Every printable ASCII character, 0x20 to 0x7E.
+std::string printable_ascii()
+{
+    std::string out;
+    for (char chr = 0x20; chr <= 0x7E; chr++)
+        out += chr;
+    return out;
+}
+
+std::string escape_xml(const std::string &text)
+{
+    std::string out;
+    for (char chr : text)
+    {
+        if (chr == '&')
+            out += "&amp;";
+        else if (chr == '<')
+            out += "&lt;";
+        else if (chr == '>')
+            out += "&gt;";
+        else
+            out += chr;
+    }
+    return out;
+}
+
+// M-u-umlaut-ller, e-acute, n-tilde, curly quotes, and U-circumflex (C3 9B).
+const std::string kMixedText =
+    "[" + printable_ascii() + "]\t\nM\xc3\xbc" "ller \xc3\xa9 \xc3\xb1 "
+    "\xe2\x80\x9c" "q\xe2\x80\x9d \xe2\x80\x98" "s\xe2\x80\x99 \xc3\x9b";
+
+// The value of /r/t in a document holding `text`, as the host reads it.
+std::string query_value(const std::string &text, uint8_t flags,
+                        const char *line_ending = nullptr,
+                        std::optional<CHARSET> charset = std::nullopt)
+{
+    const std::string body = "<r><t>" + escape_xml(text) + "</t></r>";
+    Session session(body.c_str());
+    REQUIRE(session.parser.parse().is_success());
+    if (line_ending != nullptr)
+        REQUIRE(session.parser.setLineEnding(line_ending).is_success());
+    session.parser.setCharset(charset);
+    return session.query("/r/t", flags);
+}
+
+std::string charset_value(const std::string &text, CHARSET charset, uint8_t flags = 0,
+                          const char *line_ending = nullptr)
+{
+    return query_value(text, flags, line_ending, charset);
+}
+
+} // namespace
+
+TEST_CASE("output without a charset is pinned byte for byte")
+{
+    const std::string head = "[" + printable_ascii() + "]";
+    // Curly quotes and U-circumflex as they came in, then the EOL.
+    const std::string quotes = " \xe2\x80\x9c" "q\xe2\x80\x9d "
+                               "\xe2\x80\x98" "s\xe2\x80\x99 \xc3\x9b\x9b";
+
+    const std::string verbatim =
+        head + "\t\nM\xc3\xbc" "ller \xc3\xa9 \xc3\xb1" + quotes;
+    CHECK(query_value(kMixedText, 0x00) == verbatim);
+    // The international bit alone changes nothing.
+    CHECK(query_value(kMixedText, 0x02) == verbatim);
+
+    CHECK(query_value(kMixedText, 0x01) == head + "\t\nMueller e \xc3\xb1" + quotes);
+    CHECK(query_value(kMixedText, 0x03) == head + "\t\nM\x0a" "ller \x14 \x16" + quotes);
+
+    const std::string ascii = head + "  Muller e n \"q\" 's' U\x9b";
+    CHECK(query_value(kMixedText, 0x10) == ascii);
+    CHECK(query_value(kMixedText, 0x11) == ascii);
+    CHECK(query_value(kMixedText, 0x13) == ascii);
+}
+
+TEST_CASE("a query value is returned in the charset that is set")
+{
+    const std::string head = "[" + printable_ascii() + "]";
+
+    CHECK(charset_value(kMixedText, CHARSET::ATASCII) ==
+          head + " \x9bMuller e n \"q\" 's' U\x9b");
+    CHECK(charset_value(kMixedText, CHARSET::ATASCII_INTL) ==
+          head + " \x9bM\x0a" "ller \x14 \x16 \"q\" 's' U\x9b");
+    // ASCII has a tab. The Atari's EOL is not ASCII, and is not converted.
+    CHECK(charset_value(kMixedText, CHARSET::ASCII) ==
+          head + "\t\x9bMuller e n \"q\" 's' U\x9b");
+    CHECK(charset_value("\xc3\xa9", CHARSET::UTF8) == "\xc3\xa9\x9b");
+}
+
+TEST_CASE("a charset replaces the remap flags and output modes")
+{
+    const std::string plain = charset_value(kMixedText, CHARSET::ATASCII);
+
+    for (uint8_t flags : {0x01, 0x02, 0x03, 0x10, 0x13})
+        CHECK(charset_value(kMixedText, CHARSET::ATASCII, flags) == plain);
+}
+
+TEST_CASE("a value in a charset has its entities decoded")
+{
+    CHECK(charset_value("&amp; &#233; &eacute;", CHARSET::ATASCII) == "& e e\x9b");
+}
+
+TEST_CASE("line breaks inside a value become the line ending")
+{
+    // Entities, as the XML reader turns a literal CRLF into LF itself.
+    CHECK(charset_value("a\nb&#13;&#10;c&#10;", CHARSET::ATASCII) ==
+          "a\x9b" "b\x9b" "c\x9b\x9b");
+    CHECK(charset_value("a\nb", CHARSET::ATASCII, 0, "\r\n") == "a\r\nb\r\n");
+    CHECK(charset_value("a\nb", CHARSET::ASCII, 0, "\x8d") == "a\x8d" "b\x8d");
+}
+
+TEST_CASE("a line ending set on the parser ends the value with or without a charset")
+{
+    for (const char *line_ending : {"|", "\r", "\r\n", "\x8d"})
+    {
+        const std::string expected = std::string("ab") + line_ending;
+        CHECK(query_value("ab", 0, line_ending) == expected);
+        CHECK(charset_value("ab", CHARSET::ATASCII, 0, line_ending) == expected);
+    }
+}
+
+TEST_CASE("a charset value may hold a zero byte")
+{
+    // a-acute is byte 0 of the international font.
+    CHECK(charset_value("a\xc3\xa1" "b", CHARSET::ATASCII_INTL) ==
+          std::string("a\0b\x9b", 4));
+}
+
+TEST_CASE("clearing the charset brings back the output of the flags set before")
+{
+    Session session("<r><t>M\xc3\xbc" "ller</t></r>");
+    REQUIRE(session.parser.parse().is_success());
+    REQUIRE(session.parser.setQueryParam(FN_QUERY_REMAP_CHARS).is_success());
+
+    auto value_of = [&session](const char *path)
+    {
+        REQUIRE(session.parser.setQuery(path).is_success());
+        return session.response.read(session.response.available());
+    };
+
+    // Each path differs from the one before, so each query finds the first match.
+    session.parser.setCharset(CHARSET::ATASCII);
+    CHECK(value_of("/r/t") == "Muller\x9b");
+    session.parser.setCharset(std::nullopt);
+    CHECK(value_of("//t") == "Mueller\x9b");
+}
+
+namespace {
+
+// The value of /t in a JSON document, as the host reads it.
+std::string json_value(const char *body, uint8_t flags, std::optional<CHARSET> charset)
+{
+    std::string rx, tx, special;
+    CannedProtocol protocol(&rx, &tx, &special, body);
+    NResponseBuffer response;
+    JSONParser parser(&protocol, response);
+    REQUIRE(parser.parse().is_success());
+    REQUIRE(parser.setQueryParam(flags).is_success());
+    parser.setCharset(charset);
+    REQUIRE(parser.setQuery("/t").is_success());
+    return response.read(response.available());
+}
+
+} // namespace
+
+TEST_CASE("a JSON value is returned in the charset that is set")
+{
+    const char *body = "{\"t\":[\"<b>M\xc3\xbc</b>\\r\\n&amp;\",7]}";
+
+    CHECK(json_value(body, FN_QUERY_OUTPUT_ASCII, CHARSET::ATASCII_INTL) ==
+          "<b>M\x0a</b>\x9b&\x9b" "7\x9b");
+    CHECK(json_value(body, FN_QUERY_DELETE_SGML_TAGS, CHARSET::ATASCII_INTL) ==
+          "M\x0a\x9b&\x9b" "7\x9b");
+    CHECK(json_value(body, 0, std::nullopt) == "<b>M\xc3\xbc</b>\r\n&amp;\x9b" "7\x9b");
+}
+
 // ----------------------------------------------------------------------------
-// Link stubs. Only XMLParser, NParser and the fnxml/fntext libraries are
-// compiled into this target; everything the bus headers drag in behind them is
+// Link stubs. Only XMLParser, JSONParser, NParser and the fnjson/fnxml/fntext/charset
+// libraries are compiled into this target; everything the bus headers drag in behind them is
 // satisfied here, the same way sioNetwork-DSTATS-test.cpp does it.
 // ----------------------------------------------------------------------------
 

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <string_view>
 #include <utility>
 
 static constexpr char32_t REPLACEMENT_CHAR = 0xFFFD;
@@ -180,4 +181,36 @@ static_assert(std::tuple_size_v<decltype(REGISTRY)> ==
 const Charset &charset_for(CHARSET charset)
 {
     return *REGISTRY[static_cast<size_t>(charset)];
+}
+
+struct CharsetName
+{
+    std::string_view name; // lower case
+    CHARSET charset;
+};
+
+static const std::array<CharsetName, 5> CHARSET_NAMES = {{
+    {"ascii", CHARSET::ASCII},
+    {"utf-8", CHARSET::UTF8},
+    {"atascii", CHARSET::ATASCII},
+    {"atascii-intl", CHARSET::ATASCII_INTL},
+    {"petscii", CHARSET::PETSCII},
+}};
+static_assert(std::tuple_size_v<decltype(CHARSET_NAMES)> ==
+              std::tuple_size_v<decltype(REGISTRY)>);
+
+static char ascii_lower(char chr)
+{
+    return chr >= 'A' && chr <= 'Z' ? static_cast<char>(chr - 'A' + 'a') : chr;
+}
+
+std::optional<CHARSET> charset_from_name(const std::string &name)
+{
+    for (const CharsetName &entry : CHARSET_NAMES)
+    {
+        if (std::equal(name.begin(), name.end(), entry.name.begin(), entry.name.end(),
+                       [](char given, char known) { return ascii_lower(given) == known; }))
+            return entry.charset;
+    }
+    return std::nullopt;
 }

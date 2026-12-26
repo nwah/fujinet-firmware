@@ -96,6 +96,7 @@ AtariSIODirection sioNetwork::get_dstats_for_command(fujiCommandID_t command)
     case CMD::NET_SET_DESTINATION:
     case CMD::NET_SEEK:
     case CMD::NET_SET_EOL:
+    case CMD::NET_SET_CHARSET:
         return SIO_DIRECTION::WRITE;
 
     // Invalid/unknown command

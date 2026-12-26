@@ -44,6 +44,7 @@ const std::unordered_map<fujiCommandID_t, NDevice::Handler> NDevice::dispatch_ta
     { CMD::NET_SET_PARSER,      {&NDevice::fujidev_set_parser}            },
     { CMD::NET_TRANSLATION,     {&NDevice::fujidev_set_translation}       },
     { CMD::NET_SET_EOL,         {&NDevice::fujidev_set_eol}               },
+    { CMD::NET_SET_CHARSET,     {&NDevice::fujidev_set_charset}           },
     { CMD::NET_SET_INT_RATE,    {&NDevice::fujidev_set_timer_rate}        },
     { CMD::NET_SEEK,            {&NDevice::fujidev_seek}                  },
     { CMD::NET_TELL,            {&NDevice::fujidev_tell}                  },
@@ -157,6 +158,7 @@ void NDevice::fujidev_open(const FUJI_COMMAND_PACKET &packet)
     _protocol = nullptr;
     _parser = nullptr;
     _response.clear();
+    _queryCharset.reset();
     closeFailed = false;
 
     if (parse_and_instantiate_protocol(spec, IS_DIR_MODE(access), urlParser).is_error())
@@ -215,6 +217,7 @@ void NDevice::fujidev_close(const FUJI_COMMAND_PACKET &packet)
     if (!closeFailed)
         _parser = nullptr;
     _response.clear();
+    _queryCharset.reset();
     _protocol = nullptr;
 
     if (closeFailed)
@@ -628,6 +631,7 @@ error_is_true NDevice::fujicore_set_parser(parserMode_t mode)
     if (outer != nullptr && typeid(*outer) == typeid(*chosen))
     {
         _parser = _parser->takeOuter();
+        _parser->setCharset(_queryCharset);
         _response.clear();
         RETURN_SUCCESS_AS_FALSE();
     }
@@ -641,6 +645,7 @@ error_is_true NDevice::fujicore_set_parser(parserMode_t mode)
     }
 
     _parser = std::move(next);
+    _parser->setCharset(_queryCharset);
     _response.clear();
     RETURN_SUCCESS_AS_FALSE();
 }
@@ -686,6 +691,32 @@ void NDevice::fujidev_set_eol(const FUJI_COMMAND_PACKET &packet)
     if (_protocol != nullptr) {
         _protocol->native_eol = network_eol();
     }
+    SYSTEM_BUS.transaction_success();
+}
+
+void NDevice::fujidev_set_charset(const FUJI_COMMAND_PACKET &packet)
+{
+    auto data = SYSTEM_BUS.transaction_varlen_string(packet);
+    if (!data.has_value())
+    {
+        SYSTEM_BUS.transaction_error();
+        return;
+    }
+    std::string name = data.value();
+    resize_spec(name);
+    name = SYSTEM_BUS.nativeTextToUnicode(name);
+
+    // An empty name clears the charset.
+    std::optional<CHARSET> charset = charset_from_name(name);
+    if (!name.empty() && !charset)
+    {
+        SYSTEM_BUS.transaction_error();
+        return;
+    }
+
+    _queryCharset = charset;
+    if (_parser != nullptr)
+        _parser->setCharset(_queryCharset);
     SYSTEM_BUS.transaction_success();
 }
 

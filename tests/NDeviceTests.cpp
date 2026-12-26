@@ -168,12 +168,18 @@ TEST_CASE("an empty path clears the prefix")
 // The document parsers end values in the bus's EOL (#2334).
 // --------------------------------------------------------------------------------
 
+// Reaches the protected line ending of a parser.
+struct LineEndingProbe : NParser
+{
+    using NParser::_charset;
+    using NParser::_lineEnding;
+};
+
 static std::string eol_given_to(parserMode_t mode)
 {
     TestableNDevice dev;
-    parser_eol.clear();
     REQUIRE(dev.fujicore_set_parser(mode).is_success());
-    return parser_eol;
+    return (*dev._parser).*&LineEndingProbe::_lineEnding;
 }
 
 TEST_CASE("the JSON, HTML and XML parsers end values in the Atari's $9B (#2334)")
@@ -181,6 +187,128 @@ TEST_CASE("the JSON, HTML and XML parsers end values in the Atari's $9B (#2334)"
     CHECK(eol_given_to(PARSER::JSON) == "\x9b");
     CHECK(eol_given_to(PARSER::HTML) == "\x9b");
     CHECK(eol_given_to(PARSER::XML) == "\x9b");
+}
+
+// --------------------------------------------------------------------------------
+// NET_SET_CHARSET, which the parsers convert query values to.
+// --------------------------------------------------------------------------------
+
+static void send_charset(TestableNDevice &dev, std::optional<std::string> payload,
+                         size_t length)
+{
+    FujiSIOPacket packet;
+    packet.frame.comnd = CMD::NET_SET_CHARSET;
+    packet.frame.aux1 = length & 0xFF;
+    packet.frame.aux2 = length >> 8;
+
+    bus = {};
+    bus.incoming = std::move(payload);
+    CHECK(dev.processCommand(packet));
+}
+
+static void set_charset(TestableNDevice &dev, const std::string &name)
+{
+    send_charset(dev, name, name.size());
+}
+
+static std::optional<CHARSET> charset_of(const NParser &parser)
+{
+    return parser.*&LineEndingProbe::_charset;
+}
+
+TEST_CASE("a charset reaches every parser chosen after it")
+{
+    TestableNDevice dev;
+    set_charset(dev, "atascii-intl");
+    CHECK(bus.success == 1);
+    CHECK(bus.error == 0);
+
+    for (parserMode_t mode : {PARSER::JSON, PARSER::HTML, PARSER::XML})
+    {
+        REQUIRE(dev.fujicore_set_parser(mode).is_success());
+        CHECK(charset_of(*dev._parser) == CHARSET::ATASCII_INTL);
+    }
+}
+
+TEST_CASE("a charset reaches the active parser, and an empty name clears it")
+{
+    TestableNDevice dev;
+    REQUIRE(dev.fujicore_set_parser(PARSER::JSON).is_success());
+    CHECK_FALSE(charset_of(*dev._parser).has_value());
+
+    set_charset(dev, "atascii");
+    CHECK(charset_of(*dev._parser) == CHARSET::ATASCII);
+
+    set_charset(dev, "");
+    CHECK(bus.success == 1);
+    CHECK_FALSE(charset_of(*dev._parser).has_value());
+}
+
+TEST_CASE("an unknown charset name fails and keeps the one that was set")
+{
+    TestableNDevice dev;
+    REQUIRE(dev.fujicore_set_parser(PARSER::JSON).is_success());
+    set_charset(dev, "atascii");
+
+    set_charset(dev, "ebcdic");
+    CHECK(bus.success == 0);
+    CHECK(bus.error == 1);
+    CHECK(charset_of(*dev._parser) == CHARSET::ATASCII);
+}
+
+TEST_CASE("a charset payload that cannot be read is an error")
+{
+    TestableNDevice dev;
+    send_charset(dev, std::nullopt, 7);
+    CHECK(bus.success == 0);
+    CHECK(bus.error == 1);
+}
+
+TEST_CASE("a charset name ends at the computer's EOL or a NUL")
+{
+    TestableNDevice dev;
+    REQUIRE(dev.fujicore_set_parser(PARSER::XML).is_success());
+
+    set_charset(dev, "atascii-intl\x9b");
+    CHECK(charset_of(*dev._parser) == CHARSET::ATASCII_INTL);
+
+    set_charset(dev, std::string("atascii\0\0\0", 10));
+    CHECK(bus.success == 1);
+    CHECK(charset_of(*dev._parser) == CHARSET::ATASCII);
+}
+
+TEST_CASE("OPEN and CLOSE clear the charset, even when the OPEN fails")
+{
+    for (fujiCommandID_t command : {CMD::NET_OPEN, CMD::NET_CLOSE})
+    {
+        TestableNDevice dev;
+        set_charset(dev, "atascii");
+
+        FujiSIOPacket packet;
+        packet.frame.comnd = command;
+        packet.frame.aux1 = 4;
+        packet.frame.aux2 = 0;
+        bus = {};
+        bus.incoming = "N:nowhere";
+        CHECK(dev.processCommand(packet));
+
+        REQUIRE(dev.fujicore_set_parser(PARSER::JSON).is_success());
+        CHECK_FALSE(charset_of(*dev._parser).has_value());
+    }
+}
+
+TEST_CASE("a restored outer parser gets the charset set since")
+{
+    TestableNDevice dev;
+    REQUIRE(dev.fujicore_set_parser(PARSER::JSON).is_success());
+    parser_raw_value = "value";
+    REQUIRE(dev.fujicore_set_parser(PARSER::XML).is_success());
+    parser_raw_value.reset();
+    REQUIRE(dev._parser->outer() != nullptr);
+
+    set_charset(dev, "atascii");
+    REQUIRE(dev.fujicore_set_parser(PARSER::JSON).is_success());
+    CHECK(charset_of(*dev._parser) == CHARSET::ATASCII);
 }
 
 // --------------------------------------------------------------------------------

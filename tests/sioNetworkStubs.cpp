@@ -1,6 +1,6 @@
 // Link-time stand-ins for what sioNetwork and NDevice pull in, other than the
 // URL and path helpers, shared by the tests that build them. The systemBus stubs
-// record into `bus`, the document parsers' setLineEnding() into `parser_eol`.
+// record into `bus`.
 
 #include "sio/sioNetwork.h"
 #include "sioNetworkStubs.h"
@@ -10,7 +10,6 @@
 
 systemBus SYSTEM_BUS;
 BusLog bus;
-std::string parser_eol;
 std::optional<std::string> parser_raw_value;
 
 NetSIO::NetSIO()
@@ -56,7 +55,6 @@ std::string SystemBusBase::unicodeTextToNative(const std::string &unicode) { ret
 
 FNJSON::FNJSON() {}
 FNJSON::~FNJSON() {}
-void FNJSON::setLineEnding(const std::string &_lineEnding) { parser_eol = _lineEnding; }
 void FNJSON::setProtocol(NetworkProtocol *newProtocol) {}
 void FNJSON::setReadQuery(const std::string &queryString, uint8_t queryParam) {}
 bool FNJSON::readValue(uint8_t *buf, unsigned short len) { return false; }
@@ -68,7 +66,6 @@ void FNJSON::setDocument(std::string document) {}
 
 FNHTML::FNHTML() {}
 FNHTML::~FNHTML() {}
-void FNHTML::setLineEnding(const std::string &_lineEnding) { parser_eol = _lineEnding; }
 void FNHTML::setProtocol(NetworkProtocol *newProtocol) {}
 void FNHTML::setReadQuery(const std::string &queryString, uint8_t queryParam) {}
 bool FNHTML::readValue(uint8_t *buf, unsigned short len) { return false; }
@@ -80,7 +77,6 @@ void FNHTML::setDocument(std::string document) {}
 
 FNXML::FNXML() {}
 FNXML::~FNXML() {}
-void FNXML::setLineEnding(const std::string &_lineEnding) { parser_eol = _lineEnding; }
 void FNXML::setProtocol(NetworkProtocol *newProtocol) {}
 void FNXML::setReadQuery(const std::string &queryString, uint8_t queryParam) {}
 bool FNXML::readValue(uint8_t *buf, unsigned short len) { return false; }

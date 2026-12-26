@@ -12,14 +12,7 @@ off_t HTMLParser::seek(off_t offset, int whence)
 
 error_is_true HTMLParser::setQuery(const std::string &query)
 {
-    std::string buffer;
-
-    _html.setReadQuery(query, _html.queryParam());
-    buffer.resize(_html.available());
-    _html.readValue(reinterpret_cast<uint8_t *>(buffer.data()), buffer.size());
-    buffer.resize(strlen(buffer.c_str()));
-    buffer = SYSTEM_BUS.unicodeTextToNative(buffer);
-    _response.set(std::move(buffer));
+    respondToQuery(_html, query);
     RETURN_SUCCESS_AS_FALSE();
 }
 
@@ -39,6 +32,6 @@ error_is_true HTMLParser::setQueryParam(uint8_t param)
 
 error_is_true HTMLParser::setLineEnding(const std::string &eol)
 {
-    _html.setLineEnding(eol);
+    _lineEnding = eol;
     RETURN_SUCCESS_AS_FALSE();
 }

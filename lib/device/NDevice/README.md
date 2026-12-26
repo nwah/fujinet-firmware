@@ -7,16 +7,18 @@ an 8-bit program query one value out of a JSON, XML or HTML document.
 ## How it works
 
 - `processCommand()` and `recognizesCommand()` look the command up in `dispatch_table`, which
-  covers open, close, read, write, status, the parser and query commands, translation and EOL,
-  seek and tell, prefix handling, the filesystem operations (rename, delete, lock, mkdir, ...) and
-  the TCP server commands.
+  covers open, close, read, write, status, the parser and query commands, translation, EOL and
+  charset, seek and tell, prefix handling, the filesystem operations (rename, delete, lock, mkdir,
+  ...) and the TCP server commands.
 - `NET_OPEN` parses the URL with `PeoplesUrlParser` and asks
   `NetworkProtocolFactory::createProtocol()` in [lib/network-protocol/](../../network-protocol/)
   for the adapter matching the scheme. The adapter owns the receive, transmit and special buffers.
 - Text from the host (device specs, `NET_CHDIR` and filesystem-operation paths, queries, login,
   password, UDP destination) goes through `SYSTEM_BUS.nativeTextToUnicode()`; the prefix and
   query results go back through `unicodeTextToNative()`. Both are identity functions except on
-  IEC, where they translate PETSCII. Channel data is left to the protocol's translation mode.
+  IEC, where they translate PETSCII. Once `NET_SET_CHARSET` names a charset from
+  [lib/charset/](../../charset/), JSON, XML and HTML query values are converted to it instead,
+  until the next OPEN or CLOSE. Channel data is left to the protocol's translation mode.
 - `NET_SET_PARSER` swaps the `NParser`; with no parser set, reads and writes pass straight through
   to the protocol. After a query, a document parser parses that query's value and keeps the old
   parser as its outer one; choosing the outer parser's kind again restores it.

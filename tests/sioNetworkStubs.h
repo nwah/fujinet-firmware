@@ -17,9 +17,6 @@ struct BusLog
 
 extern BusLog bus;
 
-// The line ending the last FNJSON, FNHTML or FNXML was given.
-extern std::string parser_eol;
-
 // What every FNJSON, FNHTML and FNXML reports as its last query's value.
 extern std::optional<std::string> parser_raw_value;
 
